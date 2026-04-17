@@ -1,0 +1,611 @@
+---
+import data from './data.json';
+
+interface Postre {
+  image: {
+    thumbnail: string;
+    mobile: string;
+    tablet: string;
+    desktop: string;
+  };
+  name: string;
+  category: string;
+  price: number;
+}
+
+const listaPostres: Postre[] = data;
+---
+
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Lista de Productos con Carrito</title>
+    <style is:global>
+      :root {
+        --red: hsl(14, 86%, 42%);
+        --orange: #c5421a; 
+        --rose-50: hsl(20, 50%, 98%);
+        --rose-100: hsl(13, 31%, 94%);
+        --rose-300: hsl(14, 25%, 72%);
+        --rose-400: hsl(15, 20%, 65%);
+        --rose-500: hsl(14, 25%, 46%);
+        --rose-900: hsl(14, 65%, 9%);
+      }
+
+      body {
+        font-family: system-ui, -apple-system, sans-serif;
+        background-color: var(--rose-50);
+        margin: 0;
+        padding: 2.5rem;
+        color: var(--rose-900);
+        position: relative; /* Agregado para que el modal absolute funcione bien */
+        min-height: 100vh;
+      }
+
+      .layout {
+        max-width: 75rem; 
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: 2.5fr 1fr;
+        gap: 2rem;
+      }
+
+      h1 {
+        font-size: 2.5rem;
+        margin-top: 0;
+        margin-bottom: 2rem;
+      }
+
+      .products-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(13.75rem, 1fr)); 
+        gap: 1.5rem;
+        row-gap: 2.5rem;
+      }
+
+      .image-container {
+        position: relative;
+        margin-bottom: 2rem;
+      }
+
+      .product-image {
+        width: 100%;
+        border-radius: 0.5rem;
+        display: block;
+        border: 2px solid transparent; 
+        transition: border-color 0.2s;
+      }
+
+      .product-image.active {
+        border-color: var(--red);
+      }
+
+      .add-to-cart-btn {
+        position: absolute;
+        bottom: -1.25rem;
+        left: 50%;
+        transform: translateX(-50%);
+        background-color: white;
+        border: 1px solid var(--rose-400);
+        color: var(--rose-900);
+        padding: 0.75rem 1.5rem;
+        border-radius: 999px;
+        font-weight: 600;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        width: 70%;
+        transition: border-color 0.2s, color 0.2s;
+      }
+
+      .add-to-cart-btn:hover {
+        border-color: var(--red);
+        color: var(--red);
+      }
+
+      .quantity-controls {
+        position: absolute;
+        bottom: -1.25rem;
+        left: 50%;
+        transform: translateX(-50%);
+        background-color: var(--red);
+        color: white;
+        padding: 0.75rem 1rem;
+        border-radius: 999px;
+        display: none; 
+        align-items: center;
+        justify-content: space-between;
+        width: 70%;
+        box-sizing: border-box;
+      }
+
+      .quantity-controls.active {
+        display: flex;
+      }
+      
+      .add-to-cart-btn.hidden {
+        display: none;
+      }
+
+      .qty-btn {
+        background: transparent;
+        border: 1px solid white;
+        border-radius: 50%;
+        width: 1.25rem; 
+        height: 1.25rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        padding: 0;
+      }
+
+      .qty-btn:hover {
+        background-color: white;
+        color: var(--red);
+      }
+
+      .category {
+        color: var(--rose-500);
+        font-size: 0.9rem;
+        margin: 0;
+      }
+
+      .name {
+        font-weight: 600;
+        font-size: 1.1rem;
+        margin: 0.25rem 0;
+      }
+
+      .price {
+        color: var(--red);
+        font-weight: 600;
+        margin: 0;
+      }
+
+      .cart-container {
+        background-color: white;
+        padding: 1.5rem;
+        border-radius: 0.5rem;
+        height: fit-content;
+      }
+
+      .cart-title {
+        color: var(--red);
+        margin-top: 0;
+        margin-bottom: 1.5rem;
+      }
+
+      .empty-cart-container {
+        text-align: center;
+        margin-top: 2rem;
+      }
+      .empty-cart-img {
+        margin-bottom: 1rem;
+      }
+      .empty-cart-text {
+        color: var(--rose-500);
+        font-weight: 600;
+      }
+      .cart-item-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1rem 0;
+        border-bottom: 1px solid var(--rose-100);
+      }
+      .cart-item-name {
+        font-weight: 600;
+        margin: 0 0 0.5rem 0;
+      }
+      .cart-item-details {
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+      }
+      .cart-item-qty {
+        color: var(--red);
+        font-weight: 600;
+      }
+      .cart-item-price {
+        color: var(--rose-400);
+      }
+      .cart-item-total {
+        font-weight: 600;
+        color: var(--rose-500);
+      }
+      .remove-btn {
+        background: transparent;
+        border: 1px solid var(--rose-300);
+        border-radius: 50%;
+        width: 1.25rem;
+        height: 1.25rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        padding: 0;
+      }
+      .order-total-container {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 1.5rem;
+      }
+      .order-total-text {
+        color: var(--rose-500);
+        margin: 0;
+      }
+      .order-total-amount {
+        font-size: 1.5rem;
+        font-weight: bold;
+        margin: 0;
+      }
+      .carbon-neutral-box {
+        background-color: var(--rose-50);
+        padding: 1rem;
+        border-radius: 0.5rem;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 0.5rem;
+        margin-top: 1.5rem;
+      }
+      .carbon-neutral-text {
+        margin: 0;
+        font-size: 0.9rem;
+      }
+
+      /* BOTÓN MANTIENE SU DISEÑO */
+      .confirm-btn, .new-order-btn {
+        width: 100%;
+        background-color: var(--orange); /* Usa --red si prefieres rojo */
+        color: white;
+        border: none;
+        padding: 1rem;
+        border-radius: 999px;
+        font-weight: 600;
+        font-size: 1rem;
+        cursor: pointer;
+        margin-top: 1.5rem;
+      }
+
+      /* ----- ESTILOS DEL MODAL ----- */
+      .modal-overlay {
+        position: absolute; /* Solución para la advertencia de position: fixed */
+        top: 0;
+        left: 0;
+        width: 100%;
+        min-height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        display: flex;
+        justify-content: center;
+        align-items: flex-end;
+        z-index: 1000;
+      }
+
+      .modal-overlay.hidden {
+        display: none;
+      }
+
+      .modal-content {
+        background-color: white;
+        width: 100%;
+        max-width: 31.25rem; 
+        padding: 2.5rem;
+        border-radius: 1rem 1rem 0 0;
+        max-height: 90vh;
+        overflow-y: auto;
+      }
+
+      .modal-icon {
+        width: 3rem; 
+        height: 3rem;
+        margin-bottom: 1.5rem;
+      }
+
+      .modal-title {
+        font-size: 2.5rem;
+        margin: 0 0 0.5rem 0;
+        color: var(--rose-900);
+      }
+
+      .modal-subtitle {
+        color: var(--rose-500);
+        margin: 0 0 2rem 0;
+      }
+
+      .modal-order-list {
+        background-color: var(--rose-50);
+        padding: 1.5rem;
+        border-radius: 0.5rem;
+        margin-bottom: 2rem;
+      }
+
+      .modal-item-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 1rem;
+        margin-bottom: 1rem;
+        border-bottom: 1px solid var(--rose-100);
+      }
+      .modal-item-left {
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+      }
+      .modal-item-img {
+        width: 3.125rem; 
+        height: 3.125rem;
+        border-radius: 0.25rem;
+      }
+      .modal-item-total {
+        font-weight: 600;
+        font-size: 1.1rem;
+      }
+
+      @media (min-width: 48em) {
+        .modal-overlay {
+          align-items: center;
+        }
+        .modal-content {
+          border-radius: 1rem;
+        }
+      }
+
+      @media (max-width: 48em) {
+        body { padding: 1rem; }
+        .layout { grid-template-columns: 1fr; }
+      }
+
+      /* Solución para la advertencia de !important. Al colocarlo al final, aplica sin forzar la cascada */
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          animation-duration: 0.01ms;
+          animation-iteration-count: 1;
+          transition-duration: 0.01ms;
+          scroll-behavior: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="layout">
+      <section>
+        <h1>Postres</h1>
+        <div class="products-grid">
+          {listaPostres.map((postre) => (
+            <article class="product-card" data-name={postre.name} data-price={postre.price} data-thumb={postre.image.thumbnail}>
+              <div class="image-container">
+                <img src={postre.image.desktop} alt={postre.name} class="product-image" />
+                
+                <button type="button" class="add-to-cart-btn">
+                  <img src="/assets/images/icon-add-to-cart.svg" alt="Icono de carrito" />
+                  Agregar al carrito
+                </button>
+
+                <div class="quantity-controls">
+                  <button type="button" class="qty-btn minus" aria-label="Disminuir cantidad">
+                    <img src="/assets/images/icon-decrement-quantity.svg" alt="Menos" />
+                  </button>
+                  <span class="qty-count">1</span>
+                  <button type="button" class="qty-btn plus" aria-label="Aumentar cantidad">
+                    <img src="/assets/images/icon-increment-quantity.svg" alt="Más" />
+                  </button>
+                </div>
+              </div>
+
+              <p class="category">{postre.category}</p>
+              <h2 class="name">{postre.name}</h2>
+              <p class="price">${postre.price.toFixed(2)}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <aside class="cart-container">
+        <h2 class="cart-title">Tu Carrito (<span id="cart-total-items">0</span>)</h2>
+        <div id="cart-content"></div>
+      </aside>
+    </main>
+
+    <div id="modal-overlay" class="modal-overlay hidden">
+      <div class="modal-content">
+        <img src="/assets/images/icon-order-confirmed.svg" alt="Pedido Confirmado" class="modal-icon" />
+        <h2 class="modal-title">Pedido Confirmado</h2>
+        <p class="modal-subtitle">¡Esperamos que disfrutes tu comida!</p>
+        <div id="modal-order-list" class="modal-order-list"></div>
+        <button type="button" id="start-new-order" class="new-order-btn">Empezar nuevo pedido</button>
+      </div>
+    </div>
+
+    <script>
+      let cart: Record<string, any> = {};
+
+      const productsList = document.querySelectorAll('.product-card');
+      const cartContent = document.getElementById('cart-content') as HTMLElement;
+      const cartTotalItems = document.getElementById('cart-total-items') as HTMLElement;
+      const modalOverlay = document.getElementById('modal-overlay') as HTMLElement;
+      const modalOrderList = document.getElementById('modal-order-list') as HTMLElement;
+      const startNewOrderBtn = document.getElementById('start-new-order') as HTMLElement;
+
+      productsList.forEach(card => {
+        const htmlCard = card as HTMLElement;
+        const name = htmlCard.dataset.name as string;
+        const price = parseFloat(htmlCard.dataset.price as string);
+        const thumb = htmlCard.dataset.thumb as string;
+
+        const addBtn = htmlCard.querySelector('.add-to-cart-btn') as HTMLButtonElement;
+        const plusBtn = htmlCard.querySelector('.plus') as HTMLButtonElement;
+        const minusBtn = htmlCard.querySelector('.minus') as HTMLButtonElement;
+
+        addBtn.addEventListener('click', () => {
+          cart[name] = { price: price, quantity: 1, thumb: thumb };
+          updateCardUI(htmlCard, 1);
+          renderCart();
+        });
+
+        plusBtn.addEventListener('click', () => {
+          cart[name].quantity++;
+          updateCardUI(htmlCard, cart[name].quantity);
+          renderCart();
+        });
+
+        minusBtn.addEventListener('click', () => {
+          cart[name].quantity--;
+          if (cart[name].quantity <= 0) {
+            delete cart[name]; 
+            updateCardUI(htmlCard, 0);
+          } else {
+            updateCardUI(htmlCard, cart[name].quantity);
+          }
+          renderCart();
+        });
+      });
+
+      function updateCardUI(card: HTMLElement, qty: number) {
+        const addBtn = card.querySelector('.add-to-cart-btn') as HTMLElement;
+        const qtyControls = card.querySelector('.quantity-controls') as HTMLElement;
+        const img = card.querySelector('.product-image') as HTMLElement;
+        const qtyCount = card.querySelector('.qty-count') as HTMLElement;
+
+        if (qty > 0) {
+          addBtn.classList.add('hidden');
+          qtyControls.classList.add('active');
+          img.classList.add('active');
+          qtyCount.innerText = qty.toString();
+        } else {
+          addBtn.classList.remove('hidden');
+          qtyControls.classList.remove('active');
+          img.classList.remove('active');
+        }
+      }
+
+      function renderCart() {
+        const cartKeys = Object.keys(cart);
+        const totalItems = cartKeys.reduce((sum, key) => sum + cart[key].quantity, 0);
+        const totalPrice = cartKeys.reduce((sum, key) => sum + (cart[key].quantity * cart[key].price), 0);
+
+        cartTotalItems.innerText = totalItems.toString();
+
+        if (totalItems === 0) {
+          cartContent.innerHTML = `
+            <div class="empty-cart-container">
+              <img src="/assets/images/illustration-empty-cart.svg" alt="Carrito vacío" class="empty-cart-img" />
+              <p class="empty-cart-text">Tus artículos aparecerán aquí</p>
+            </div>
+          `;
+          return;
+        }
+
+        let itemsHTML = '';
+        cartKeys.forEach(key => {
+          const item = cart[key];
+          const itemTotal = item.price * item.quantity;
+          
+          itemsHTML += `
+            <div class="cart-item-row">
+              <div>
+                <p class="cart-item-name">${key}</p>
+                <div class="cart-item-details">
+                  <span class="cart-item-qty">${item.quantity}x</span>
+                  <span class="cart-item-price">@ $${item.price.toFixed(2)}</span>
+                  <span class="cart-item-total">$${itemTotal.toFixed(2)}</span>
+                </div>
+              </div>
+              <button type="button" class="remove-btn remove-item" data-name="${key}" aria-label="Eliminar">
+                <img src="/assets/images/icon-remove-item.svg" alt="Quitar" />
+              </button>
+            </div>
+          `;
+        });
+
+        cartContent.innerHTML = `
+          ${itemsHTML}
+          <div class="order-total-container">
+            <p class="order-total-text">Total del pedido</p>
+            <p class="order-total-amount">$${totalPrice.toFixed(2)}</p>
+          </div>
+          <div class="carbon-neutral-box">
+            <img src="/assets/images/icon-carbon-neutral.svg" alt="Árbol neutral" />
+            <p class="carbon-neutral-text">Esta es una entrega <strong>neutral en carbono</strong></p>
+          </div>
+          <button type="button" id="confirm-order" class="confirm-btn">
+            Confirmar pedido
+          </button>
+        `;
+
+        const removeButtons = cartContent.querySelectorAll('.remove-item');
+        removeButtons.forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            const target = e.currentTarget as HTMLButtonElement;
+            const name = target.dataset.name as string;
+            delete cart[name]; 
+            const card = document.querySelector(`.product-card[data-name="${name}"]`) as HTMLElement;
+            if (card) updateCardUI(card, 0);
+            renderCart();
+          });
+        });
+
+        const confirmBtn = document.getElementById('confirm-order');
+        if (confirmBtn) {
+          confirmBtn.addEventListener('click', showModal);
+        }
+      }
+
+      function showModal() {
+        const cartKeys = Object.keys(cart);
+        const totalPrice = cartKeys.reduce((sum, key) => sum + (cart[key].quantity * cart[key].price), 0);
+        let modalItemsHTML = '';
+
+        cartKeys.forEach(key => {
+          const item = cart[key];
+          const itemTotal = item.price * item.quantity;
+          
+          modalItemsHTML += `
+            <div class="modal-item-row">
+              <div class="modal-item-left">
+                <img src="${item.thumb}" alt="${key}" class="modal-item-img" />
+                <div>
+                  <p class="cart-item-name">${key}</p>
+                  <div class="cart-item-details">
+                    <span class="cart-item-qty">${item.quantity}x</span>
+                    <span class="cart-item-price">@ $${item.price.toFixed(2)}</span>
+                  </div>
+                </div>
+              </div>
+              <span class="modal-item-total">$${itemTotal.toFixed(2)}</span>
+            </div>
+          `;
+        });
+
+        modalOrderList.innerHTML = `
+          ${modalItemsHTML}
+          <div class="order-total-container">
+            <p class="order-total-text">Total del pedido</p>
+            <p class="order-total-amount">$${totalPrice.toFixed(2)}</p>
+          </div>
+        `;
+
+        modalOverlay.classList.remove('hidden');
+        window.scrollTo(0, 0); /* Asegura que la vista suba al mostrar el modal absolute */
+      }
+
+      startNewOrderBtn.addEventListener('click', () => {
+        cart = {};
+        productsList.forEach(card => {
+          updateCardUI(card as HTMLElement, 0);
+        });
+        renderCart();
+        modalOverlay.classList.add('hidden');
+        window.scrollTo(0, 0);
+      });
+
+      renderCart();
+    </script>
+  </body>
+</html>
